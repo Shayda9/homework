@@ -221,7 +221,7 @@ const IN_APP=/WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent);
 const IS_IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function openHint(){ return IS_IOS?"פתחו את הקישור בספארי (⋯ ← פתיחה בספארי).":"פתחו את הקישור בכרום (⋮ ← פתיחה בכרום)."; }
 // Version + optional diagnostics: open the page with ?debug to see what the phone's speech engine does.
-const PAGE_VER="w1";
+const PAGE_VER="w3";
 // Bump VOICE_VER whenever the recordings change, so phones fetch the new files instead of old cached ones.
 const VOICE_VER="eilai-3";
 const clipUrl=u=>u+"?v="+VOICE_VER;
@@ -361,11 +361,13 @@ function doLayout(text){
   const xh=meas.measureText("ר").actualBoundingBoxAscent||FS*.5;
   const base=lines.map((l,i)=>TOP+FS*.7+i*LH);
   // where each letter sits, so the start dots and arrows land on it (right to left)
-  const glyphs=[];
+  const glyphs=[], cells=[]; // cells: every letter (also ones without stroke paths), for checking letter by letter
   lines.forEach((l,li)=>{ const total=meas.measureText(l).width, right=U/2+total/2;
-    for(let k=0;k<l.length;k++){ const ch=l[k]; if(!LPATHS[ch]) continue;
+    for(let k=0;k<l.length;k++){ const ch=l[k]; if(ch===" ") continue;
+      const x1=right-meas.measureText(l.slice(0,k)).width, x0=right-meas.measureText(l.slice(0,k+1)).width;
+      cells.push({ch,x0,x1,by:base[li]}); if(!LPATHS[ch]) continue;
       glyphs.push({ch,ox:right-meas.measureText(l.slice(0,k+1)).width,by:base[li]}) } });
-  return {lines,base,xh,glyphs,h:base[base.length-1]+FS*.55};
+  return {lines,base,xh,glyphs,cells,h:base[base.length-1]+FS*.55};
 }
 const gpt=(g,p)=>[g.ox+p[0]*FS,g.by-p[1]*FS];
 function drawText(ctx,fill,strokeW){
@@ -459,24 +461,163 @@ ink.addEventListener("touchstart",e=>e.preventDefault(),{passive:false});
 $("wundo").addEventListener("click",()=>{ list().pop(); drawInk() });
 $("wclear").addEventListener("click",()=>{ strokes[key()]=[]; drawInk(); say(fb,"info","") });
 
-// ---- tracing check (forgiving): how much of the letters was covered, and how much ink strayed far away ----
-function traceScore(){
-  const k=.3, W=Math.round(U*k), H=Math.round(layout.h*k);
-  const mk=()=>{ const c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d",{willReadFrequently:true}); x.setTransform(k,0,0,k,0,0); return x };
-  const glyph=mk(); drawText(glyph,"#000");
-  const fat=mk(); drawText(fat,"#000",Math.max(90,FS*.35));
-  const hit=mk(); list().forEach(s=>drawStroke(hit,s,Math.max(70,FS*.26),"#000"));
-  const thin=mk(); list().forEach(s=>drawStroke(thin,s,PENW,"#000"));
-  const a=x=>x.getImageData(0,0,W,H).data;
-  const G=a(glyph), F=a(fat), Hh=a(hit), T=a(thin);
-  let g=0,gc=0,t=0,ts=0;
-  for(let i=3;i<G.length;i+=4){ if(G[i]>128){ g++; if(Hh[i]>40) gc++ } if(T[i]>128){ t++; if(F[i]<40) ts++ } }
-  // a scribble covers the letter too, so also compare how much was drawn with how long the letter really is
-  const plen=s=>{ let L=0; for(let k=1;k<s.length;k++) L+=Math.hypot(s[k][0]-s[k-1][0],s[k][1]-s[k-1][1]); return L };
+// ---- writing check: is this really the letter? ----
+// The letter is drawn in the font on a hidden canvas; its pixels are the target.
+// We measure: how much of the letter the child's line passed over (cover), how much of the
+// child's line is far from the letter (stray), how much was drawn compared with the letter's
+// length (over, catches scribbles), and for single letters whether it went the right way (forward).
+// In the "alone" step the child writes anywhere, so the drawing is first moved and resized onto the letter.
+function gridOf(P,cell){ const m=new Map(); P.forEach(p=>{ const k=Math.floor(p[0]/cell)+","+Math.floor(p[1]/cell); let a=m.get(k); if(!a){ a=[]; m.set(k,a) } a.push(p) }); return {m,cell} }
+function nearAny(g,p,r){
+  const c=g.cell, x0=Math.floor((p[0]-r)/c), x1=Math.floor((p[0]+r)/c), y0=Math.floor((p[1]-r)/c), y1=Math.floor((p[1]+r)/c), r2=r*r;
+  for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++){ const a=g.m.get(x+","+y); if(a) for(const q of a){ const dx=q[0]-p[0], dy=q[1]-p[1]; if(dx*dx+dy*dy<=r2) return true } }
+  return false;
+}
+const plen=s=>{ let L=0; for(let k=1;k<s.length;k++) L+=Math.hypot(s[k][0]-s[k-1][0],s[k][1]-s[k-1][1]); return L };
+function resample(s,d){
+  if(s.length<2) return s.slice();
+  const out=[s[0]]; let prev=s[0], acc=0;
+  for(let k=1;k<s.length;k++){ let a=prev, b=s[k], seg=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    while(acc+seg>=d){ const f=(d-acc)/seg; const p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]; out.push(p); a=p; seg=Math.hypot(b[0]-a[0],b[1]-a[1]); acc=0 }
+    acc+=seg; prev=b }
+  out.push(s[s.length-1]); return out;
+}
+// the letter's pixels (cached per item), and how thick the font's line is
+let fontW=0;
+function inkPixels(drawFn,h){
+  const k=.25, W=Math.round(U*k), H=Math.round(h*k);
+  const c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d",{willReadFrequently:true}); x.setTransform(k,0,0,k,0,0); drawFn(x);
+  const d=x.getImageData(0,0,W,H).data, P=[];
+  for(let y=0;y<H;y++) for(let xx=0;xx<W;xx++) if(d[(y*W+xx)*4+3]>128) P.push([(xx+.5)/k,(y+.5)/k]);
+  return P;
+}
+function target(){
+  if(layout.T) return layout.T;
+  const P=inkPixels(c=>drawText(c,"#000"),layout.h);
+  if(!fontW){ // pixel area of the letter ר divided by its length = line thickness, as a share of the font size
+    const fs=400, by=fs, gx=300;
+    const area=inkPixels(c=>{ c.font=fs+"px "+FONT; c.textAlign="left"; c.textBaseline="alphabetic"; c.fillStyle="#000"; c.fillText("ר",gx,by) },fs*1.5).length/(.25*.25);
+    const L=plen(LPATHS["ר"][0].map(p=>[p[0]*fs,p[1]*fs]));
+    fontW=Math.min(.2,Math.max(.03,area/L/fs));
+  }
+  const area=P.length/(.25*.25);
+  // the letter's length: from the stroke paths when every letter has one, otherwise from its area
   const known=WR[cur].t.replace(/ /g,"").split("").every(ch=>LPATHS[ch]);
-  const pathL=layout.glyphs.reduce((a,g)=>a+LPATHS[g.ch].reduce((b,s)=>b+plen(s.map(p=>gpt(g,p))),0),0);
-  const inkL=list().reduce((a,s)=>a+plen(s.pts),0);
-  return {cover:g?gc/g:0, stray:t?ts/t:1, over:(known&&pathL)?inkL/pathL:0};
+  const len=known?layout.glyphs.reduce((a,g)=>a+LPATHS[g.ch].reduce((b,s)=>b+plen(s.map(p=>gpt(g,p))),0),0):area/(fontW*FS);
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; P.forEach(p=>{ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); y0=Math.min(y0,p[1]); y1=Math.max(y1,p[1]) });
+  return layout.T={P,len,box:[x0,y0,x1,y1],grid:gridOf(P,Math.max(8,FS*.05))};
+}
+function writeScore(alone){
+  const T=target(), d=Math.max(3,FS*.02);
+  let S=list().filter(s=>s.pts.length).map(s=>s.pts.map(p=>p.slice()));
+  if(!S.length) return null;
+  if(alone){ // move and resize the drawing onto the letter
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; S.forEach(s=>s.forEach(p=>{ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); y0=Math.min(y0,p[1]); y1=Math.max(y1,p[1]) }));
+    const b=T.box, k=Math.min(6,Math.max(.25,((b[2]-b[0])+(b[3]-b[1]))/Math.max(1,(x1-x0)+(y1-y0))));
+    const cx=(x0+x1)/2, cy=(y0+y1)/2, tx=(b[0]+b[2])/2, ty=(b[1]+b[3])/2;
+    S=S.map(s=>s.map(p=>[tx+(p[0]-cx)*k,ty+(p[1]-cy)*k]));
+  }
+  const tolHit=FS*(alone?.11:.085)+fontW*FS/2, tolStray=FS*(alone?.17:.13)+fontW*FS/2;
+  const I=[].concat(...S.map(s=>resample(s,d)));
+  const gI=gridOf(I,Math.max(8,FS*.05));
+  const cellOf=p=>layout.cells.findIndex(c=>p[0]>=c.x0-2&&p[0]<=c.x1+2&&Math.abs(p[1]-(c.by-FS*.25))<LH/2);
+  const cg=layout.cells.map(()=>[0,0]);
+  if(!T.ci) T.ci=T.P.map(cellOf);
+  let hit=0; T.P.forEach((p,j)=>{ const h=nearAny(gI,p,tolHit); if(h) hit++; const ci=T.ci[j]; if(ci>=0){ cg[ci][0]++; if(h) cg[ci][1]++ } });
+  // the weakest letter: every letter must be written, not only most of the word
+  let worst=1, worstCh=""; cg.forEach((c,i)=>{ if(c[0]>20){ const v=c[1]/c[0]; if(v<worst){ worst=v; worstCh=layout.cells[i].ch } } });
+  let out=0; I.forEach(p=>{ if(!nearAny(T.grid,p,tolStray)) out++ });
+  const inkL=S.reduce((a,s)=>a+plen(s),0);
+  // direction: for a single letter with known strokes, does the line travel along the stroke from the start dot onward?
+  let forward=1;
+  if(layout.glyphs.length===1&&WR[cur].t.length===1){
+    const g=layout.glyphs[0], paths=LPATHS[g.ch].map(s=>resample(s.map(p=>gpt(g,p)),d));
+    let pos=0,neg=0;
+    S.forEach(s=>{ const r=resample(s,d); if(plen(s)<FS*.12) return;
+      // which stroke of the letter is this line closest to?
+      let best=0,bestD=1e18; paths.forEach((P,pi)=>{ let sum=0; r.forEach(p=>{ let m=1e18; P.forEach(q=>{ m=Math.min(m,(q[0]-p[0])**2+(q[1]-p[1])**2) }); sum+=m }); if(sum<bestD){ bestD=sum; best=pi } });
+      const P=paths[best]; let last=-1;
+      r.forEach(p=>{ let m=1e18,mi=0; P.forEach((q,qi)=>{ const dd=(q[0]-p[0])**2+(q[1]-p[1])**2; if(dd<m){ m=dd; mi=qi } });
+        if(Math.sqrt(m)>tolStray) return; if(last>=0){ if(mi>last) pos+=mi-last; else neg+=last-mi } last=mi });
+    });
+    if(pos+neg>0) forward=pos/(pos+neg);
+  }
+  // which of the letters does each written letter look most like? (shape only: both are fitted to the same box)
+  if(!window.__lshape) window.__lshape={};
+  const shape=ch=>window.__lshape[ch]||(window.__lshape[ch]=unitBox([].concat(...LPATHS[ch].map(st=>resample(st.map(p=>[p[0]*100,-p[1]*100]),2)))));
+  let like=null;
+  layout.cells.forEach(c=>{
+    if(like||!LPATHS[c.ch]||layout.cells.length!==1) return; // in words, telling similar letters apart is not reliable enough; there every letter must be covered instead
+    const pts=I;
+    if(pts.length<5) return; // missing letters are caught by the cover check
+    const D=unitBox(pts), dist={};
+    Object.keys(LPATHS).forEach(ch=>{ const C=shape(ch); dist[ch]=(near1(D,C)+near1(C,D))/2 });
+    const others=Object.keys(dist).filter(x=>x!==c.ch), best=others.reduce((a,x)=>dist[x]<dist[a]?x:a,others[0]);
+    if(dist[c.ch]>dist[best]*1.05) like={ok:false,best,want:c.ch};
+  });
+  if(!like) like={ok:true};
+  const letters=WR[cur].k==="sent"?{ok:true}:letterCheck();
+  return {cover:T.P.length?hit/T.P.length:0, stray:I.length?out/I.length:1, over:T.len?inkL/T.len:0, forward, like, worst, worstCh, letters};
+}
+// ---- letter by letter: split the writing into letters (strokes that sit over each other belong together)
+// and compare each one with every Hebrew letter in the font. Catches a wrong letter inside a word (בנק for בנה).
+const ABC="אבגדהוזחטיכךלמםנןסעפףצץקרשת", fontShapes={};
+function fontShape(ch){
+  if(fontShapes[ch]) return fontShapes[ch];
+  const fs=400, by=420;
+  const P=inkPixels(c=>{ c.font=fs+"px "+FONT; c.textAlign="center"; c.textBaseline="alphabetic"; c.fillStyle="#000"; c.fillText(ch,500,by) },fs*1.7).filter((p,i)=>i%2===0);
+  let maxY=-1e9; P.forEach(p=>{ maxY=Math.max(maxY,p[1]) });
+  return fontShapes[ch]={pts:unitBox(P),desc:(maxY-by)/fs};
+}
+function unitBox(Q){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; Q.forEach(p=>{ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]); y0=Math.min(y0,p[1]); y1=Math.max(y1,p[1]) });
+  const k=1/Math.max(1e-6,(x1-x0)+(y1-y0)), cx=(x0+x1)/2, cy=(y0+y1)/2; return Q.map(p=>[(p[0]-cx)*k,(p[1]-cy)*k]) }
+function near1(A,B){ return A.reduce((a,p)=>{ let m=1e18; for(const q of B){ const d=(q[0]-p[0])**2+(q[1]-p[1])**2; if(d<m) m=d } return a+Math.sqrt(m) },0)/A.length }
+function letterCheck(){
+  const want=WR[cur].t.replace(/ /g,"").split(""), d=Math.max(3,FS*.02);
+  const S=list().map(s=>s.pts).filter(s=>s.length>1&&plen(s)>FS*.04);
+  // strokes in the order they were written: a small stroke that sits over the letter just written
+  // (the little line inside ה, the leg of ק) belongs to that letter; anything else starts a new letter
+  const G=[];
+  S.forEach(s=>{ let x0=1e9,x1=-1e9; s.forEach(p=>{ x0=Math.min(x0,p[0]); x1=Math.max(x1,p[0]) });
+    const g=G[G.length-1], w=Math.max(FS*.06,x1-x0);
+    if(g){ const ov=Math.min(g.x1,x1)-Math.max(g.x0,x0); if(ov>w*.4&&w<(g.x1-g.x0)*.7){ g.s.push(s); g.x0=Math.min(g.x0,x0); g.x1=Math.max(g.x1,x1); return } }
+    G.push({s:[s],x0,x1}) });
+  G.sort((a,b)=>(b.x0+b.x1)-(a.x0+a.x1)); // right to left
+  // one piece too many? join the narrowest piece to the neighbour it overlaps most
+  while(G.length>want.length){
+    let bi=-1, bw=1e9, bj=-1;
+    G.forEach((g,i)=>{ const w=g.x1-g.x0; [i-1,i+1].forEach(j=>{ const h=G[j]; if(!h) return; const ov=Math.min(g.x1,h.x1)-Math.max(g.x0,h.x0); if(ov>0&&w<bw){ bw=w; bi=i; bj=j } }) });
+    if(bi<0||bw>FS*.5) break;
+    const g=G[bi], h=G[bj]; h.s=h.s.concat(g.s); h.x0=Math.min(h.x0,g.x0); h.x1=Math.max(h.x1,g.x1); G.splice(bi,1);
+  }
+  const out={ok:true,groups:G.length,want:want.length};
+  if(G.length!==want.length){ out.ok=false; out.count=true; return out }
+  const base=layout.base[0], xh=layout.xh;
+  for(let k=0;k<G.length;k++){
+    const ch=want[k], pts=[].concat(...G[k].s.map(s=>resample(s,d)));
+    let maxY=-1e9; pts.forEach(p=>{ maxY=Math.max(maxY,p[1]) });
+    if(fontShape(ch).desc<.1&&maxY>base+xh*.3){ out.ok=false; out.at=k; out.ch=ch; out.down=true; return out }
+    const D=unitBox(pts), dist={};
+    ABC.split("").forEach(c=>{ const C=fontShape(c).pts; dist[c]=(near1(D,C)+near1(C,D))/2 });
+    const best=ABC.split("").filter(c=>c!==ch).reduce((a,c)=>dist[c]<dist[a]?c:a,"א");
+    if(dist[ch]>dist[best]*1.1){ out.ok=false; out.at=k; out.ch=ch; out.best=best; return out }
+  }
+  return out;
+}
+function judge(r,alone){
+  if(!r) return {ok:false,msg:"קודם כותבים עם האצבע ✍️"};
+  const what=WR[cur].k==="letter"?"האות":WR[cur].k==="word"?"המילה":"המשפט", what2=what.slice(1);
+  if(r.over>2.4) return {ok:false,msg:"לא מקשקשים 🙂 כותבים לאט, קו אחד יפה."};
+  const L=r.letters, n=WR[cur].t.replace(/ /g,"").length, place=k=>n>1?(k===0?"הראשונה":k===n-1?"האחרונה":"השנייה")+" ":"";
+  if(!L.ok&&L.count) return {ok:false,msg:n===1?"כותבים אות אחת: "+WR[cur].t+" 🙂":"במילה "+WR[cur].t+" יש "+n+" אותיות, וכתבתם "+L.groups+". נסו שוב 🙂"};
+  if(!L.ok&&L.down) return {ok:false,msg:"האות "+place(L.at)+"צריכה להיות "+L.ch+", והיא לא יורדת מתחת לשורה 🙂 נסו שוב."};
+  if(!L.ok) return {ok:false,msg:"האות "+place(L.at)+"צריכה להיות "+L.ch+", ויצא דומה ל"+L.best+" 🙂 "+(alone?"הציצו בדוגמה 👀 ונסו שוב.":"נסו שוב.")};
+  if(r.stray>(alone?.22:.15)) return {ok:false,msg:alone?"זה לא דומה ל"+what2+" "+WR[cur].t+". הציצו בדוגמה 👀 ונסו שוב.":"יש קווים מחוץ ל"+what2+". נסו לכתוב בדיוק על הקו 🙂"};
+  if(r.cover<(alone?.7:.75)) return {ok:false,msg:alone?"חסר חלק מ"+what+". הציצו בדוגמה 👀 ונסו שוב.":"כמעט! עברו על כל "+what+", גם על החלקים הבהירים 🙂"};
+  if(!r.like.ok) return {ok:false,msg:"זה דומה יותר לאות "+r.like.best+" 🙂 לחצו ▶️ ונסו לכתוב "+WR[cur].t+"."};
+  if(r.worst<(alone?.7:.85)) return {ok:false,msg:"חסרה האות "+r.worstCh+" 🙂 "+(alone?"הציצו בדוגמה 👀 ונסו שוב.":"עברו גם עליה.")};
+  if(r.forward<.7) return {ok:false,msg:alone?"כותבים בכיוון הנכון, כמו שמראה ▶️ 🙂":"כותבים בכיוון הנכון: מתחילים מהנקודה הירוקה והולכים לפי החצים 🙂"};
+  return {ok:true};
 }
 
 // ---- stickers and steps ----
@@ -502,11 +643,12 @@ function markDone(msg){
 }
 $("wdone").addEventListener("click",()=>{
   if(!list().length){ say(fb,"retry","קודם כותבים עם האצבע ✍️"); return }
-  if(step===0){
-    const r=traceScore(); dbg("trace cover="+r.cover.toFixed(2)+" stray="+r.stray.toFixed(2)+" over="+r.over.toFixed(2));
-    if(r.cover>=.8&&r.stray<=.35&&r.over<=2.6) markDone(pick(["כל הכבוד!","יופי של כתיבה!","מצוין!"]));
-    else { say(fb,"retry",r.cover<.8?"כמעט! עברו גם על החלקים הבהירים 🙂":"נסו לכתוב בדיוק על הקו 🙂"); sayClip(SAY_RETRY) }
-  } else markDone(pick(["מדהים! כתבתם לבד!","וואו, כל הכבוד!"]));
+  const alone=step===1, r=writeScore(alone), v=judge(r,alone);
+  if(r) dbg((alone?"alone":"trace")+" cover="+r.cover.toFixed(2)+" stray="+r.stray.toFixed(2)+" over="+r.over.toFixed(2)+" fwd="+r.forward.toFixed(2)+(r.like.ok?"":" like="+r.like.best+"!")+" worst="+r.worst.toFixed(2)+r.worstCh+" -> "+(v.ok?"ok":"no"));
+  if(DEBUG) window.__wlast={r,ok:v.ok,msg:v.msg||""};
+  if(DEBUG&&r) dbg("letters "+JSON.stringify(r.letters));
+  if(v.ok) markDone(alone?pick(["מדהים! כתבתם לבד!","וואו, כל הכבוד!"]):pick(["כל הכבוד!","יופי של כתיבה!","מצוין!"]));
+  else { say(fb,"retry",v.msg); sayClip(SAY_RETRY) }
 });
 
 function go(i,s){
@@ -525,6 +667,7 @@ $("wprev").addEventListener("click",()=>go(Math.max(0,cur-1),0));
 $("wnext").addEventListener("click",()=>go(Math.min(WR.length-1,cur+1),0));
 
 let lastW=0;
+if(DEBUG) window.__wletter=ch=>{ const g=layout.glyphs[0]; return LPATHS[ch].map(st=>st.map(p=>{ const q=gpt(g,p); return [q[0]/U,q[1]/layout.h] })) };
 if(DEBUG) window.__wpaths=()=>layout.glyphs.map(g=>LPATHS[g.ch].map(s=>s.map(p=>{ const q=gpt(g,p); return [q[0]/U,q[1]/layout.h] })));
 if(window.ResizeObserver) new ResizeObserver(()=>{ const w=pad.clientWidth; if(w&&w!==lastW){ lastW=w; render() } }).observe(pad);
 go(0,0);
