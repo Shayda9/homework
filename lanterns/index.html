@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>עששיות צבעוניות מבקבוק</title>
+<style>
+:root{--bg:#FFF6E6;--ink:#1E1A2E;--soft:#5E5873;--panel:#fff;--line:#1E1A2E;--accent:#E8452C;--yellow:#FFD23F;--warnBg:#FFF0C2}
+@media (prefers-color-scheme:dark){:root{--bg:#17131F;--ink:#F4EEFF;--soft:#B9B1CF;--accent:#FF7A5C;--warnBg:#3A3018;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,Arial,sans-serif;padding:20px 16px 48px}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.crumb{color:var(--soft);text-decoration:none;font-size:15px}
+h1{margin:4px 0 0;font-size:32px;line-height:1.15}
+h1 .pop{display:inline-block;background:var(--yellow);color:#1E1A2E;border:3px solid #1E1A2E;border-radius:10px;padding:0 10px;transform:rotate(-2deg);box-shadow:4px 4px 0 #1E1A2E}
+.sub{margin:0;color:var(--soft);font-size:16px}
+
+.facts{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:var(--panel);color:#1E1A2E;border:3px solid #1E1A2E;border-radius:99px;padding:6px 14px;font-size:16px;font-weight:600;box-shadow:3px 3px 0 #1E1A2E}
+
+.box{background:var(--panel);color:#1E1A2E;border:3px solid #1E1A2E;border-radius:16px;padding:14px 16px;box-shadow:5px 5px 0 #1E1A2E}
+.box h2{margin:0 0 8px;font-size:21px}
+.mats{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 14px;font-size:17px}
+.mats li{display:flex;gap:8px;align-items:flex-start}
+.mats .e{font-size:22px;line-height:1.1;width:28px;text-align:center;flex-shrink:0}
+
+.safe{background:var(--warnBg);color:var(--ink);border:3px dashed var(--accent);border-radius:16px;padding:12px 16px;font-size:17px}
+.safe h2{margin:0 0 6px;font-size:20px;color:var(--accent)}
+.safe ul{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:4px}
+
+.strip{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:520px){.strip{grid-template-columns:1fr}}
+.panel{position:relative;background:var(--panel);color:#1E1A2E;border:3px solid #1E1A2E;border-radius:6px;box-shadow:5px 5px 0 #1E1A2E;overflow:hidden;display:flex;flex-direction:column;break-inside:avoid}
+.panel .art{position:relative;background:radial-gradient(circle,#00000014 1.2px,transparent 1.6px) 0 0/10px 10px,var(--tint,#EAF4FF);border-bottom:3px solid #1E1A2E}
+.panel .art svg{display:block;width:100%;height:auto}
+.panel .num{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;background:var(--yellow);border:3px solid #1E1A2E;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;z-index:2}
+.panel .bub{position:absolute;top:10px;left:10px;max-width:58%;background:#fff;border:3px solid #1E1A2E;border-radius:16px;padding:6px 10px;font-size:15px;font-weight:700;line-height:1.25;z-index:2}
+.panel .bub::after{content:"";position:absolute;bottom:-12px;left:22px;border:9px solid transparent;border-top:12px solid #1E1A2E;border-bottom:0}
+.panel .bub::before{content:"";position:absolute;bottom:-7px;left:25px;border:6px solid transparent;border-top:8px solid #fff;border-bottom:0;z-index:1}
+.panel .bub.adult{background:#FFE3DD}
+.panel .bub.adult::before{border-top-color:#FFE3DD}
+.panel .cap{padding:10px 14px 14px}
+.panel .cap h3{margin:0 0 4px;font-size:21px}
+.panel .cap p{margin:0;font-size:17px;line-height:1.45}
+.panel.dark .art{background:radial-gradient(circle,#ffffff10 1.2px,transparent 1.6px) 0 0/10px 10px,#1B1640}
+
+.end{text-align:center;font-size:22px;font-weight:800}
+.tools{display:flex;justify-content:center}
+.print{border:3px solid #1E1A2E;background:var(--yellow);color:#1E1A2E;border-radius:99px;padding:10px 22px;font:inherit;font-size:18px;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 #1E1A2E}
+.print:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1E1A2E}
+.foot{color:var(--soft);font-size:14px;text-align:center;margin:4px 0 0}
+
+@media print{
+  @page{size:A4;margin:10mm}
+  :root{--bg:#fff;--ink:#000;--soft:#444;--warnBg:#FFF6D6}
+  body{padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  main{max-width:none;gap:10px}
+  .crumb,.tools{display:none}
+  h1{font-size:26px}
+  .strip{grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .panel .cap p{font-size:13px}
+  .panel .cap h3{font-size:16px}
+  .panel .bub{font-size:12px}
+  .mats{font-size:14px}
+  .safe{font-size:14px}
+}
+</style>
+</head>
+<body>
+<!-- Shared patterns used by the drawings below -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="tissue" width="60" height="60" patternUnits="userSpaceOnUse">
+      <rect width="60" height="60" fill="#FFE066"/>
+      <rect x="-4" y="-6" width="26" height="24" fill="#FF5A5F" opacity=".85" transform="rotate(8 9 6)"/>
+      <rect x="18" y="2" width="24" height="22" fill="#4DA3FF" opacity=".8" transform="rotate(-10 30 13)"/>
+      <rect x="38" y="-4" width="26" height="26" fill="#7ED957" opacity=".8" transform="rotate(12 51 9)"/>
+      <rect x="-2" y="18" width="24" height="24" fill="#B266FF" opacity=".75" transform="rotate(-8 10 30)"/>
+      <rect x="20" y="22" width="22" height="22" fill="#FF9F1C" opacity=".85" transform="rotate(14 31 33)"/>
+      <rect x="40" y="20" width="24" height="24" fill="#FF5A5F" opacity=".7" transform="rotate(-6 52 32)"/>
+      <rect x="-4" y="40" width="26" height="24" fill="#2EC4B6" opacity=".8" transform="rotate(10 9 52)"/>
+      <rect x="20" y="42" width="22" height="22" fill="#4DA3FF" opacity=".75" transform="rotate(-12 31 53)"/>
+      <rect x="40" y="40" width="24" height="24" fill="#FFD23F" opacity=".9" transform="rotate(6 52 52)"/>
+    </pattern>
+    <linearGradient id="glass" x1="0" x2="1">
+      <stop offset="0" stop-color="#CFEFFF" stop-opacity=".9"/>
+      <stop offset=".35" stop-color="#FFFFFF" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#A9DDF5" stop-opacity=".9"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".55" r=".55">
+      <stop offset="0" stop-color="#FFE9A8" stop-opacity=".95"/>
+      <stop offset=".6" stop-color="#FFB347" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#FFB347" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="rope" width="8" height="10" patternUnits="userSpaceOnUse">
+      <rect width="8" height="10" fill="#D9B47A"/>
+      <path d="M0 10 L8 0" stroke="#A97E3F" stroke-width="2.4"/>
+    </pattern>
+  </defs>
+</svg>
+
+<main>
+  <a class="crumb" href="../">🏠 כל שיעורי הבית</a>
+  <h1>🏮 <span class="pop">עששיות צבעוניות</span> מבקבוק</h1>
+  <p class="sub">יצירה משותפת להורים וילדים · קומיקס של 6 שלבים</p>
+
+  <div class="facts">
+    <span class="chip">⏱️ כ־40 דקות + זמן ייבוש</span>
+    <span class="chip">👨‍👧 עם מבוגר</span>
+    <span class="chip">♻️ מבקבוק ממוחזר</span>
+  </div>
+
+  <section class="box">
+    <h2>🧺 מה צריך?</h2>
+    <ul class="mats">
+      <li><span class="e">🧴</span>בקבוק פלסטיק 1.5 ליטר, שטוף ובלי מדבקה</li>
+      <li><span class="e">🌈</span>נייר משי או צלופן בכמה צבעים</li>
+      <li><span class="e">🫙</span>דבק מוד פודג׳ (או דבק פלסטי עם מעט מים)</li>
+      <li><span class="e">🖌️</span>מכחול</li>
+      <li><span class="e">⬛</span>בריסטול שחור</li>
+      <li><span class="e">✂️</span>מספריים (ומבוגר לחיתוך הבקבוק)</li>
+      <li><span class="e">🧵</span>חבל יוטה או חוט שפגט</li>
+      <li><span class="e">🕯️</span>נר LED (נר חשמלי)</li>
+    </ul>
+  </section>
+
+  <section class="safe">
+    <h2>⚠️ בטיחות קודם כול</h2>
+    <ul>
+      <li><b>רק מבוגר חותך את הבקבוק.</b> הקצוות החתוכים חדים, והחבל בשלב 5 מכסה אותם.</li>
+      <li><b>רק נר LED, בלי אש אמיתית!</b> פלסטיק ונייר נשרפים מהר מאוד.</li>
+    </ul>
+  </section>
+
+  <section class="strip" aria-label="שלבי היצירה">
+
+    <!-- 1: adult cuts the bottle -->
+    <article class="panel" style="--tint:#E4F1FF">
+      <div class="art">
+        <span class="num">1</span>
+        <span class="bub adult">רק מבוגר חותך! ✋</span>
+        <svg viewBox="0 0 240 170" role="img" aria-label="בקבוק עם קווי חיתוך למעלה ולמטה ומספריים">
+          <path d="M108 14 h24 v14 q22 10 24 34 v86 q0 8 -8 8 h-56 q-8 0 -8 -8 v-86 q2 -24 24 -34z" fill="url(#glass)" stroke="#1E1A2E" stroke-width="3"/>
+          <rect x="106" y="8" width="28" height="10" rx="3" fill="#4DA3FF" stroke="#1E1A2E" stroke-width="3"/>
+          <line x1="76" y1="60" x2="164" y2="60" stroke="#E8452C" stroke-width="3.5" stroke-dasharray="7 5"/>
+          <line x1="76" y1="140" x2="164" y2="140" stroke="#E8452C" stroke-width="3.5" stroke-dasharray="7 5"/>
+          <path d="M100 72 v56" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+          <g transform="translate(182 58) rotate(-15)">
+            <circle cx="22" cy="-10" r="9" fill="none" stroke="#E8452C" stroke-width="4"/>
+            <circle cx="22" cy="12" r="9" fill="none" stroke="#E8452C" stroke-width="4"/>
+            <path d="M14 -6 L-22 4 M14 8 L-22 -2" stroke="#1E1A2E" stroke-width="4" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+      <div class="cap">
+        <h3>חותכים את הבקבוק</h3>
+        <p>המבוגר חותך את החלק העליון והתחתון של הבקבוק. נשאר גליל שקוף.</p>
+      </div>
+    </article>
+
+    <!-- 2: glue layer -->
+    <article class="panel" style="--tint:#FFF1D6">
+      <div class="art">
+        <span class="num">2</span>
+        <span class="bub">שכבה דקה, כמו לצבוע 🖌️</span>
+        <svg viewBox="0 0 240 170" role="img" aria-label="מורחים דבק על הגליל במכחול">
+          <rect x="80" y="54" width="80" height="94" fill="url(#glass)" stroke="#1E1A2E" stroke-width="3"/>
+          <ellipse cx="120" cy="54" rx="40" ry="9" fill="#ffffffaa" stroke="#1E1A2E" stroke-width="3"/>
+          <path d="M80 148 q40 16 80 0" fill="none" stroke="#1E1A2E" stroke-width="3"/>
+          <path d="M84 70 q36 -6 72 0 v40 q-36 -6 -72 0z" fill="#ffffff" opacity=".85"/>
+          <g transform="translate(168 52) rotate(35)">
+            <rect x="-5" y="-50" width="10" height="46" rx="4" fill="#FF9F1C" stroke="#1E1A2E" stroke-width="3"/>
+            <rect x="-7" y="-6" width="14" height="10" fill="#C0C6D0" stroke="#1E1A2E" stroke-width="3"/>
+            <path d="M-7 4 h14 l-3 18 h-8z" fill="#fff" stroke="#1E1A2E" stroke-width="3"/>
+          </g>
+          <g transform="translate(34 112)">
+            <rect x="-18" y="0" width="36" height="34" rx="5" fill="#fff" stroke="#1E1A2E" stroke-width="3"/>
+            <rect x="-20" y="-8" width="40" height="10" rx="3" fill="#7ED957" stroke="#1E1A2E" stroke-width="3"/>
+            <text x="0" y="24" font-size="11" font-weight="700" text-anchor="middle" fill="#1E1A2E">דבק</text>
+          </g>
+        </svg>
+      </div>
+      <div class="cap">
+        <h3>מורחים דבק</h3>
+        <p>מורחים במכחול שכבה דקה של דבק על כל הבקבוק מבחוץ.</p>
+      </div>
+    </article>
+
+    <!-- 3: tissue pieces -->
+    <article class="panel" style="--tint:#F2E6FF">
+      <div class="art">
+        <span class="num">3</span>
+        <span class="bub">קורעים, מדביקים, חופפים! 🌈</span>
+        <svg viewBox="0 0 240 170" role="img" aria-label="מדביקים פיסות נייר צבעוני על הגליל">
+          <rect x="80" y="54" width="80" height="94" fill="url(#glass)" stroke="#1E1A2E" stroke-width="3"/>
+          <path d="M80 54 h80 v62 l-12 6 l-10 -8 l-14 10 l-12 -6 l-16 8 l-16 -4z" fill="url(#tissue)" stroke="none"/>
+          <rect x="80" y="54" width="80" height="94" fill="none" stroke="#1E1A2E" stroke-width="3"/>
+          <ellipse cx="120" cy="54" rx="40" ry="9" fill="#ffffffaa" stroke="#1E1A2E" stroke-width="3"/>
+          <path d="M80 148 q40 16 80 0" fill="none" stroke="#1E1A2E" stroke-width="3"/>
+          <rect x="30" y="70" width="20" height="18" fill="#FF5A5F" stroke="#1E1A2E" stroke-width="2" transform="rotate(-14 40 79)"/>
+          <rect x="40" y="110" width="18" height="18" fill="#4DA3FF" stroke="#1E1A2E" stroke-width="2" transform="rotate(18 49 119)"/>
+          <rect x="182" y="78" width="20" height="18" fill="#7ED957" stroke="#1E1A2E" stroke-width="2" transform="rotate(10 192 87)"/>
+          <rect x="190" y="118" width="18" height="16" fill="#FFD23F" stroke="#1E1A2E" stroke-width="2" transform="rotate(-20 199 126)"/>
+          <rect x="176" y="146" width="16" height="14" fill="#B266FF" stroke="#1E1A2E" stroke-width="2" transform="rotate(8 184 153)"/>
+          <path d="M28 66 l-6 -6 M56 104 l6 -6 M206 74 l6 -6" stroke="#1E1A2E" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="cap">
+        <h3>מדביקים צבעים</h3>
+        <p>קורעים נייר משי או צלופן לחתיכות קטנות ומדביקים, חתיכה קצת על חתיכה. מורחים עוד שכבת דבק מעל ונותנים להתייבש.</p>
+      </div>
+    </article>
+
+    <!-- 4: black silhouette -->
+    <article class="panel" style="--tint:#E2F7EC">
+      <div class="art">
+        <span class="num">4</span>
+        <span class="bub">כמו ויטראז׳! ✨</span>
+        <svg viewBox="0 0 240 170" role="img" aria-label="מדביקים צורה שחורה של בית ומגן דוד על הצבעים">
+          <rect x="80" y="54" width="80" height="94" fill="url(#tissue)" stroke="#1E1A2E" stroke-width="3"/>
+          <ellipse cx="120" cy="54" rx="40" ry="9" fill="#ffffffaa" stroke="#1E1A2E" stroke-width="3"/>
+          <path d="M80 148 q40 16 80 0" fill="url(#tissue)" stroke="#1E1A2E" stroke-width="3"/>
+          <path d="M90 128 v-30 l16 -14 l16 14 v30 h-10 v-16 h-12 v16z" fill="#111"/>
+          <g transform="translate(142 104)" fill="none" stroke="#111" stroke-width="3.5" stroke-linejoin="round">
+            <path d="M0 -13 L11.3 6.5 L-11.3 6.5Z"/>
+            <path d="M0 13 L11.3 -6.5 L-11.3 -6.5Z"/>
+          </g>
+          <g transform="translate(36 108)">
+            <path d="M0 -24 q14 0 16 14 q2 16 -16 20 q-18 -4 -16 -20 q2 -14 16 -14z" fill="#111"/>
+            <path d="M-6 -24 l2 -8 l4 6 l4 -6 l2 8z" fill="#111"/>
+          </g>
+          <g transform="translate(204 132)" stroke="#111" stroke-width="3" stroke-linecap="round" fill="#111">
+            <path d="M0 0 v-58" fill="none"/>
+            <ellipse cx="-5" cy="-46" rx="4" ry="7" transform="rotate(-25 -5 -46)"/>
+            <ellipse cx="5" cy="-46" rx="4" ry="7" transform="rotate(25 5 -46)"/>
+            <ellipse cx="-5" cy="-34" rx="4" ry="7" transform="rotate(-25 -5 -34)"/>
+            <ellipse cx="5" cy="-34" rx="4" ry="7" transform="rotate(25 5 -34)"/>
+            <ellipse cx="0" cy="-58" rx="3.5" ry="6"/>
+          </g>
+          <text x="36" y="150" font-size="12" font-weight="700" text-anchor="middle" fill="#1E1A2E">רימון</text>
+          <text x="204" y="150" font-size="12" font-weight="700" text-anchor="middle" fill="#1E1A2E">שיבולת</text>
+        </svg>
+      </div>
+      <div class="cap">
+        <h3>מדביקים צללית שחורה</h3>
+        <p>גוזרים צורה מבריסטול שחור: בית, רימון, שיבולת או מגן דוד. מדביקים אותה מעל הצבעים.</p>
+      </div>
+    </article>
+
+    <!-- 5: rope and handle -->
+    <article class="panel" style="--tint:#FFE9E2">
+      <div class="art">
+        <span class="num">5</span>
+        <span class="bub">מלפפים סביב סביב 🧵</span>
+        <svg viewBox="0 0 240 170" role="img" aria-label="מלפפים חבל סביב השפה העליונה והתחתונה וקושרים ידית">
+          <path d="M84 62 Q120 -6 156 62" fill="none" stroke="#A97E3F" stroke-width="4"/>
+          <rect x="80" y="62" width="80" height="88" fill="url(#tissue)" stroke="#1E1A2E" stroke-width="3"/>
+          <g transform="translate(120 110)" fill="#111">
+            <path d="M0 -22 q16 0 18 16 q2 18 -18 22 q-20 -4 -18 -22 q2 -16 18 -16z"/>
+            <path d="M-7 -21 l2 -9 l5 7 l5 -7 l2 9z"/>
+          </g>
+          <rect x="76" y="58" width="88" height="14" rx="6" fill="url(#rope)" stroke="#1E1A2E" stroke-width="3"/>
+          <rect x="76" y="140" width="88" height="14" rx="6" fill="url(#rope)" stroke="#1E1A2E" stroke-width="3"/>
+          <circle cx="84" cy="62" r="4" fill="#A97E3F" stroke="#1E1A2E" stroke-width="2"/>
+          <circle cx="156" cy="62" r="4" fill="#A97E3F" stroke="#1E1A2E" stroke-width="2"/>
+          <g transform="translate(200 120)">
+            <ellipse cx="0" cy="0" rx="20" ry="16" fill="#D9B47A" stroke="#1E1A2E" stroke-width="3"/>
+            <path d="M-14 -6 q14 8 28 0 M-16 4 q16 8 32 0" fill="none" stroke="#A97E3F" stroke-width="2.5"/>
+            <path d="M18 6 q14 10 6 26" fill="none" stroke="#A97E3F" stroke-width="3"/>
+          </g>
+        </svg>
+      </div>
+      <div class="cap">
+        <h3>חבל וידית</h3>
+        <p>מלפפים חבל סביב השפה העליונה והתחתונה ומדביקים. קושרים חוט מצד לצד, ידית לתלייה.</p>
+      </div>
+    </article>
+
+    <!-- 6: LED candle, lights off -->
+    <article class="panel dark">
+      <div class="art">
+        <span class="num">6</span>
+        <span class="bub">מכבים את האור... וואו! 🤩</span>
+        <svg viewBox="0 0 240 170" role="img" aria-label="העששית מאירה בחושך עם נר LED">
+          <circle cx="120" cy="104" r="80" fill="url(#glow)"/>
+          <path d="M84 62 Q120 -6 156 62" fill="none" stroke="#D9B47A" stroke-width="4"/>
+          <rect x="80" y="62" width="80" height="88" fill="url(#tissue)" stroke="#1E1A2E" stroke-width="3"/>
+          <rect x="80" y="62" width="80" height="88" fill="#FFF4C2" opacity=".35"/>
+          <path d="M96 132 v-24 l12 -10 l12 10 v24 h-8 v-12 h-8 v12z" fill="#111"/>
+          <g transform="translate(140 112)" fill="none" stroke="#111" stroke-width="3" stroke-linejoin="round">
+            <path d="M0 -10 L8.7 5 L-8.7 5Z"/>
+            <path d="M0 10 L8.7 -5 L-8.7 -5Z"/>
+          </g>
+          <rect x="76" y="58" width="88" height="14" rx="6" fill="url(#rope)" stroke="#1E1A2E" stroke-width="3"/>
+          <rect x="76" y="140" width="88" height="14" rx="6" fill="url(#rope)" stroke="#1E1A2E" stroke-width="3"/>
+          <g fill="#FFE066">
+            <path d="M34 40 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3z"/>
+            <path d="M206 36 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 l6 -2z"/>
+            <path d="M214 120 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 l6 -2z"/>
+            <path d="M26 128 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 l6 -2z"/>
+          </g>
+          <g transform="translate(44 84)">
+            <rect x="-9" y="0" width="18" height="24" rx="3" fill="#fff" stroke="#1E1A2E" stroke-width="2.5"/>
+            <path d="M0 -12 q7 6 0 12 q-7 -6 0 -12z" fill="#FFB347" stroke="#1E1A2E" stroke-width="2"/>
+            <text x="0" y="17" font-size="8" font-weight="700" text-anchor="middle" fill="#1E1A2E">LED</text>
+          </g>
+        </svg>
+      </div>
+      <div class="cap">
+        <h3>מדליקים!</h3>
+        <p>שמים בפנים נר LED, מכבים את האור ונהנים מהעששית הצבעונית.</p>
+      </div>
+    </article>
+
+  </section>
+
+  <p class="end">🎉 כל הכבוד! עכשיו אפשר לתלות ולהאיר 🎉</p>
+
+  <div class="tools"><button class="print" onclick="window.print()">🖨️ להדפסת הדף</button></div>
+
+  <p class="foot">רעיון היצירה: <b>רעיונות יצירה להורים</b> · האיורים צוירו במיוחד לדף הזה</p>
+</main>
+</body>
+</html>
